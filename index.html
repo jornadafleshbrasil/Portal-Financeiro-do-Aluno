@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Financeiro do Aluno — Curso de Manutenção de Celulares (Turma Kiwify)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Biblioteca QRCodeJS para gerar QR Code PIX 100% escaneável pelos bancos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            dark: '#0F172A',
+                            slate: '#1E293B',
+                            emerald: '#10B981',
+                            emeraldDark: '#059669'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Ajustes visuais para o container do QR Code */
+        #qrcode img, #qrcode canvas {
+            margin: 0 auto;
+            border-radius: 0.75rem;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased selection:bg-emerald-500 selection:text-white min-h-screen flex flex-col">
+
+    <!-- ===================================================================== -->
+    <!-- CONFIGURAÇÃO PADRÃO DA CHAVE PIX DO PRODUTOR                          -->
+    <!-- Chave CNPJ: 64.373.580/0001-45                                      -->
+    <!-- Chave Aleatória: cc80244a-75ff-47e2-ba28-867693c0042e                 -->
+    <!-- Você também pode editar clicando em "Configurar Chave Pix" no topo!   -->
+    <!-- ===================================================================== -->
+    <script>
+        const DEFAULT_PIX_CONFIG = {
+            pixKey: "cc80244a-75ff-47e2-ba28-867693c0042e", // Chave Aleatória (ou use "64.373.580/0001-45")
+            merchantName: "64373580 LUCAS DHYEGO ROCHA ANACLETO".slice(0, 25).trim(), // Máx 25 caracteres sem acento
+            merchantCity: "PAULISTA", // Máx 15 caracteres sem acento
+            bankName: "Nu Pagamentos S.A. (Nubank PJ)",
+            txId: "CURSOKIWIFY"
+        };
+    </script>
+
+    <!-- FAIXA DE AVISO PROMOCIONAL -->
+    <div class="bg-emerald-700 text-white py-2 px-4 text-center text-xs sm:text-sm font-semibold shadow-sm">
+        <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-center gap-2">
+            <span class="bg-emerald-950/50 text-emerald-200 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider">
+                <i class="fa-solid fa-tag mr-1"></i> Condição Especial
+            </span>
+            <span>Matrícula com <strong>50% de desconto</strong> (de R$ 300,00 por R$ 150,00) válida até <strong>Janeiro</strong>!</span>
+        </div>
+    </div>
+
+    <!-- CABEÇALHO DO PORTAL DO ALUNO -->
+    <header class="bg-brand-dark text-white border-b border-slate-800 sticky top-0 z-40">
+        <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0">
+                    <i class="fa-solid fa-graduation-cap text-lg"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="font-extrabold text-sm sm:text-base tracking-tight leading-tight">
+                            Portal Financeiro do Aluno
+                        </h1>
+                        <span class="text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-md">
+                            Turma Kiwify
+                        </span>
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-slate-400">
+                        Curso de Manutenção de Celulares • Pagamento Oficial via PIX
+                    </p>
+                </div>
+            </div>
+
+            <!-- Botão discreto para o dono do curso configurar a chave CNPJ / Aleatória -->
+            <button type="button" onclick="openConfigModal()"
+                class="text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-xl transition flex items-center gap-1.5 shrink-0 cursor-pointer">
+                <i class="fa-solid fa-key text-emerald-400"></i>
+                <span>Configurar Chave Pix</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:py-10 space-y-6">
+
+        <!-- CARD PRINCIPAL DE PAGAMENTO -->
+        <div id="paymentCard" class="bg-white rounded-3xl shadow-xl border border-slate-200/90 overflow-hidden">
+            
+            <!-- BANNER DE CONTEXTO DO CURSO -->
+            <div class="bg-slate-900 text-white px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-mobile-screen-button text-emerald-400 text-base"></i>
+                    <span class="text-xs sm:text-sm font-semibold text-slate-200">
+                        Referente ao <strong class="text-white">Curso de Manutenção de Celulares</strong> (Plataforma Kiwify)
+                    </span>
+                </div>
+                <span class="text-[11px] text-emerald-400 font-semibold flex items-center gap-1.5">
+                    <i class="fa-solid fa-shield-halved"></i> Ambiente Seguro PIX
+                </span>
+            </div>
+
+            <div class="p-5 sm:p-8 space-y-7">
+
+                <!-- 1. SELETOR INTERATIVO DE TIPO DE PAGAMENTO -->
+                <div>
+                    <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">
+1. Selecione o que deseja pagar agora:
+                    </label>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <!-- OPÇÃO 1: MATRÍCULA PROMOCIONAL -->
+                        <button type="button" onclick="selectPaymentType('matricula')" id="btn-matricula"
+                            class="relative text-left p-4 sm:p-5 rounded-2xl border-2 border-emerald-500 bg-emerald-50/60 transition cursor-pointer flex flex-col justify-between">
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <span class="bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full">
+                                    50% OFF até Janeiro
+                                </span>
+                                <span id="check-matricula" class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs">
+                                    <i class="fa-solid fa-check"></i>
+                                </span>
+                            </div>
+                            <div>
+                                <h2 class="font-extrabold text-slate-900 text-base sm:text-lg">Matrícula Promocional</h2>
+                                <p class="text-xs text-slate-600 mt-0.5">Taxa única de adesão e liberação de turma</p>
+                            </div>
+                            <div class="mt-3 pt-3 border-t border-emerald-200/70 flex items-baseline gap-2">
+                                <span class="text-xs text-slate-400 line-through font-medium">De R$ 300,00</span>
+                                <span class="text-2xl font-black text-emerald-700">R$ 150,00</span>
+                            </div>
+                        </button>
+
+                        <!-- OPÇÃO 2: MENSALIDADE DO CURSO -->
+                        <button type="button" onclick="selectPaymentType('mensalidade')" id="btn-mensalidade"
+                            class="relative text-left p-4 sm:p-5 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 transition cursor-pointer flex flex-col justify-between">
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <span class="bg-slate-200 text-slate-700 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full">
+                                    Aluno Ativo
+                                </span>
+                                <span id="check-mensalidade" class="w-5 h-5 rounded-full border-2 border-slate-300 text-transparent flex items-center justify-center text-xs">
+                                    <i class="fa-solid fa-check"></i>
+                                </span>
+                            </div>
+                            <div>
+                                <h2 class="font-extrabold text-slate-900 text-base sm:text-lg">Mensalidade do Curso</h2>
+                                <p class="text-xs text-slate-600 mt-0.5">Manutenção de acesso às aulas e suporte</p>
+                            </div>
+                            <div class="mt-3 pt-3 border-t border-slate-100 flex items-baseline gap-2">
+                                <span class="text-xs text-slate-500 font-medium">Valor mensal:</span>
+                                <span class="text-2xl font-black text-slate-900">R$ 159,00</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Seletor opcional de Mês de Referência (aparece ao selecionar Mensalidade) -->
+                    <div id="monthSelectorContainer" class="hidden mt-3.5 bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <label for="referenceMonth" class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                            <i class="fa-regular fa-calendar text-emerald-600"></i> Mês de referência da mensalidade:
+                        </label>
+                        <select id="referenceMonth" onchange="updatePixPayload()"
+                            class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 outline-none focus:border-emerald-500">
+                            <option value="DEZ2026">Dezembro / 2026</option>
+                            <option value="JAN2027">Janeiro / 2027</option>
+                            <option value="FEV2027">Fevereiro / 2027</option>
+                            <option value="MAR2027">Março / 2027</option>
+                            <option value="ABR2027">Abril / 2027</option>
+                        </select>
+                    </div>
+                </div>
+
+                <hr class="border-slate-200">
+
+                <!-- 2. IDENTIFICAÇÃO DO ALUNO -->
+                <div>
+                    <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">
+2. Identificação do Aluno (Para baixa automática na Kiwify):
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="studentName" class="block text-xs font-bold text-slate-700 mb-1">
+                                Nome Completo do Aluno *
+                            </label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                    <i class="fa-regular fa-user"></i>
+                                </span>
+                                <input type="text" id="studentName" required placeholder="Digite seu nome completo"
+                                    class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm bg-slate-50 focus:bg-white transition">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="studentEmail" class="block text-xs font-bold text-slate-700 mb-1">
+                                E-mail Cadastrado na Kiwify *
+                            </label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                    <i class="fa-regular fa-envelope"></i>
+                                </span>
+                                <input type="email" id="studentEmail" required placeholder="seuemail@exemplo.com"
+                                    class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm bg-slate-50 focus:bg-white transition">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-slate-200">
+
+                <!-- 3. ÁREA DE PAGAMENTO PIX -->
+                <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <label class="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+3. Realize o Pagamento via PIX:
+                        </label>
+                        <span class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">
+                            <i class="fa-brands fa-pix"></i> Compensação Imediata
+                        </span>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200/90 rounded-3xl p-5 sm:p-6">
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                            
+                            <!-- COLUNA ESQUERDA: QR CODE PIX DINÂMICO -->
+                            <div class="md:col-span-5 flex flex-col items-center text-center bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                                    Escaneie o QR Code
+                                </span>
+                                
+                                <!-- Container onde o QRCodeJS renderiza o código real -->
+                                <div id="qrcode" class="p-2 bg-white rounded-xl border-2 border-dashed border-emerald-400 mb-3 flex items-center justify-center min-h-[176px] min-w-[176px]"></div>
+
+                                <div class="w-full pt-2 border-t border-slate-100">
+                                    <span class="text-[11px] text-slate-500 block">Valor exato a pagar:</span>
+                                    <span id="displayAmount" class="text-2xl font-black text-emerald-600">R$ 150,00</span>
+                                    <span id="displayConcept" class="text-[11px] font-semibold text-slate-600 block mt-0.5">
+                                        Matrícula Promocional (50% OFF)
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- COLUNA DIREITA: COPIA E COLA + CHAVE PIX + DADOS RECEBEDOR -->
+                            <div class="md:col-span-7 space-y-4">
+                                
+                                <!-- Bloco 1: PIX Copia e Cola -->
+                                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                                    <div class="flex items-center justify-between mb-1.5">
+                                        <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                                            <i class="fa-brands fa-pix text-emerald-600"></i> PIX Copia e Cola (Com valor incluso)
+                                        </span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 mb-2.5">
+                                        Copie o código abaixo, abra o app do seu banco na opção <strong>Pix Copia e Cola</strong> e confirme o valor.
+                                    </p>
+                                    <div class="flex flex-col sm:flex-row gap-2">
+                                        <input type="text" id="pixCopyPasteCode" readonly
+                                            class="w-full bg-slate-100 border border-slate-300 rounded-xl px-3 py-2.5 text-xs text-slate-600 font-mono truncate select-all">
+                                        <button type="button" onclick="copyText('pixCopyPasteCode', 'btnCopyPayload', 'Copiar Código Pix')" id="btnCopyPayload"
+                                            class="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-xs px-4 py-2.5 rounded-xl shrink-0 transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm">
+                                            <i class="fa-regular fa-copy"></i>
+                                            <span>Copiar Código Pix</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Bloco 2: Chave PIX Direta (CNPJ / Aleatória) -->
+                                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                                    <div>
+                                        <span class="block text-xs font-extrabold text-slate-800 mb-1.5">
+                                            Chave PIX Aleatória (Conta PJ):
+                                        </span>
+                                        <div class="flex flex-col sm:flex-row gap-2">
+                                            <input type="text" id="pixDirectKeyDisplay" value="cc80244a-75ff-47e2-ba28-867693c0042e" readonly
+                                                class="w-full bg-slate-100 border border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800 font-mono select-all">
+                                            <button type="button" onclick="copyText('pixDirectKeyDisplay', 'btnCopyKey', 'Copiar Chave Pix')" id="btnCopyKey"
+                                                class="bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white font-bold text-xs px-4 py-2.5 rounded-xl shrink-0 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                                                <i class="fa-regular fa-copy"></i>
+                                                <span>Copiar Chave Pix</span>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="pt-2 border-t border-slate-100">
+                                        <span class="block text-xs font-extrabold text-slate-800 mb-1.5">
+                                            Chave PIX CNPJ (Conta PJ):
+                                        </span>
+                                        <div class="flex flex-col sm:flex-row gap-2">
+                                            <input type="text" id="pixCnpjKeyDisplay" value="64.373.580/0001-45" readonly
+                                                class="w-full bg-slate-100 border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-bold text-slate-800 font-mono select-all">
+                                            <button type="button" onclick="copyText('pixCnpjKeyDisplay', 'btnCopyCnpj', 'Copiar CNPJ')" id="btnCopyCnpj"
+                                                class="bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white font-bold text-xs px-4 py-2.5 rounded-xl shrink-0 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                                                <i class="fa-regular fa-copy"></i>
+                                                <span>Copiar CNPJ</span>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Dados do Favorecido -->
+                                    <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70 space-y-1 text-xs">
+                                        <div class="flex justify-between gap-2">
+                                            <span class="text-slate-500">Favorecido:</span>
+                                            <span id="displayMerchantName" class="font-bold text-slate-800 text-right">64.373.580 LUCAS DHYEGO ROCHA ANACLETO</span>
+                                        </div>
+                                        <div class="flex justify-between gap-2">
+                                            <span class="text-slate-500">Instituição:</span>
+                                            <span id="displayBankName" class="font-semibold text-slate-700 text-right">Nu Pagamentos S.A. (Nubank PJ)</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. BOTÃO DE CONFIRMAÇÃO DE PAGAMENTO REALIZADO -->
+                <div class="pt-2">
+                    <div id="validationError" class="hidden mb-3 bg-red-50 border border-red-200 text-red-700 text-xs font-semibold px-4 py-3 rounded-xl flex items-center gap-2">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span>Por favor, preencha seu <strong>Nome Completo</strong> e <strong>E-mail cadastrado na Kiwify</strong> antes de confirmar.</span>
+                    </div>
+
+                    <button type="button" onclick="confirmPaymentDone()"
+                        class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-black text-sm sm:text-base py-4 px-6 rounded-2xl shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2.5 cursor-pointer">
+                        <i class="fa-solid fa-circle-check text-lg"></i>
+                        <span>JÁ REALIZEI O PAGAMENTO</span>
+                    </button>
+                    <p class="text-center text-[11px] text-slate-500 mt-2.5">
+                        Não é necessário enviar comprovante. A baixa financeira é vinculada ao seu e-mail cadastrado.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- TELA / CARD DE CONFIRMAÇÃO APÓS CLICAR EM "JÁ REALIZEI O PAGAMENTO"   -->
+        <!-- ===================================================================== -->
+        <div id="confirmationScreen" class="hidden bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
+            <div class="bg-emerald-600 text-white px-6 py-8 text-center">
+                <div class="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center mx-auto mb-4 text-3xl">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-black">Pagamento Informado com Sucesso!</h2>
+                <p class="text-emerald-100 text-xs sm:text-sm mt-1.5 max-w-lg mx-auto">
+                    Recebemos a sinalização do seu pagamento referente ao Curso de Manutenção de Celulares.
+                </p>
+            </div>
+
+            <div class="p-6 sm:p-8 space-y-6 max-w-2xl mx-auto">
+                <!-- Resumo registrado -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2.5 text-xs sm:text-sm">
+                    <div class="flex justify-between py-1 border-b border-slate-200/70">
+                        <span class="text-slate-500">Aluno(a):</span>
+                        <span id="confName" class="font-bold text-slate-900">---</span>
+                    </div>
+                    <div class="flex justify-between py-1 border-b border-slate-200/70">
+                        <span class="text-slate-500">E-mail Kiwify:</span>
+                        <span id="confEmail" class="font-bold text-slate-900">---</span>
+                    </div>
+                    <div class="flex justify-between py-1 border-b border-slate-200/70">
+                        <span class="text-slate-500">Referência:</span>
+                        <span id="confType" class="font-bold text-slate-900">---</span>
+                    </div>
+                    <div class="flex justify-between py-1">
+                        <span class="text-slate-500">Valor Pago via PIX:</span>
+                        <span id="confAmount" class="font-black text-emerald-600 text-base">---</span>
+                    </div>
+                </div>
+
+                <!-- Status de processamento -->
+                <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 flex items-start gap-3.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
+                        <i class="fa-solid fa-rotate animate-spin"></i>
+                    </div>
+                    <div class="text-xs sm:text-sm text-emerald-950 leading-relaxed">
+                        <p class="font-bold">Em processamento e compensação bancária</p>
+                        <p class="text-emerald-800 mt-1">
+                            Assim que o banco confirmar a liquidação do PIX, a baixa no sistema do <strong>Curso de Manutenção de Celulares na Kiwify</strong> ocorre automaticamente para o e-mail informado acima. Você não precisa enviar comprovante.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="text-center pt-2">
+                    <button type="button" onclick="resetToPayment()"
+                        class="text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-5 py-3 rounded-xl transition cursor-pointer">
+                        <i class="fa-solid fa-arrow-left mr-1.5"></i> Voltar para a tela de pagamento
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- RODAPÉ -->
+    <footer class="bg-brand-dark text-slate-400 py-6 px-4 text-center text-xs border-t border-slate-800 mt-auto">
+        <div class="max-w-4xl mx-auto space-y-1">
+            <p class="font-bold text-slate-300">Portal Financeiro do Aluno • Curso de Manutenção de Celulares (Turma Kiwify)</p>
+            <p class="text-slate-500">Transação protegida via Sistema PIX do Banco Central do Brasil.</p>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL DE CONFIGURAÇÃO DA CHAVE PIX (PARA O DONO DO CURSO)             -->
+    <!-- ===================================================================== -->
+    <div id="configModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+                    <i class="fa-brands fa-pix text-emerald-600 text-lg"></i> Configurar Dados PIX Recebedor
+                </h3>
+                <button type="button" onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <p class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-200">
+                Preencha sua <strong>Chave PIX (CNPJ ou Chave Aleatória)</strong> e os dados da conta recebedora. O sistema gera automaticamente o <strong>QR Code</strong> e o <strong>PIX Copia e Cola oficial (padrão Banco Central)</strong> com o valor exato de <strong>R$ 150,00</strong> ou <strong>R$ 159,00</strong>!
+            </p>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Chave PIX (CNPJ, Chave Aleatória, E-mail ou Celular) *</label>
+                    <input type="text" id="cfgPixKey" placeholder="Ex: 64.373.580/0001-45 ou cc80244a-75ff-47e2-ba28-867693c0042e"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-mono focus:border-emerald-500 outline-none">
+                    <p class="text-[11px] text-slate-500 mt-1">Se for CNPJ, pode digitar com ou sem pontos/barra (o sistema formata automático no BR Code).</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nome do Titular / Empresa (Favorecido) *</label>
+                    <input type="text" id="cfgMerchantName" maxlength="25" placeholder="Ex: 64.373.580 LUCAS DHYEGO"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:border-emerald-500 outline-none">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Cidade da Conta *</label>
+                        <input type="text" id="cfgMerchantCity" maxlength="15" placeholder="Ex: PAULISTA"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:border-emerald-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nome do Banco (Exibição)</label>
+                        <input type="text" id="cfgBankName" placeholder="Ex: Nu Pagamentos S.A. (Nubank PJ)"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:border-emerald-500 outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">
+                        Código Copia e Cola Personalizado <span class="font-normal text-slate-400">(Opcional — deixe vazio para gerar automático)</span>
+                    </label>
+                    <textarea id="cfgCustomPayload" rows="2" placeholder="Cole aqui apenas se quiser usar um código estático gerado direto no app do seu banco..."
+                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:border-emerald-500 outline-none"></textarea>
+                </div>
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button type="button" onclick="savePixConfig()"
+                    class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm py-3 rounded-xl transition cursor-pointer">
+                    Salvar e Atualizar QR Code
+                </button>
+                <button type="button" onclick="closeConfigModal()"
+                    class="px-4 py-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
+                    Cancelar
+                </button>
+            </div>
+
+            <div id="cfgToast" class="hidden text-center text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 py-2 rounded-xl">
+                <i class="fa-solid fa-check mr-1"></i> Dados PIX atualizados e salvos!
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCRIPTS: GERADOR REAL DE PIX EMV (BR CODE + CRC16) E INTERATIVIDADE   -->
+    <!-- ===================================================================== -->
+    <script>
+        let currentType = 'matricula'; // 'matricula' (150.00) ou 'mensalidade' (159.00)
+        let pixConfig = { ...DEFAULT_PIX_CONFIG, customPayload: "" };
+        let qrCodeInstance = null;
+
+        // Carrega configuração salva no localStorage (se houver)
+        function loadSavedConfig() {
+            try {
+                const saved = localStorage.getItem('kiwify_student_pix_config_v1');
+                if (saved) {
+                    pixConfig = { ...pixConfig, ...JSON.parse(saved) };
+                }
+            } catch (e) {
+                console.warn('Não foi possível carregar configuração salva:', e);
+            }
+        }
+
+        // Remove acentos e caracteres especiais para padrão EMV Pix
+        function sanitizeText(str, maxLen) {
+            return (str || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^A-Za-z0-9 .-]/g, ' ')
+                .trim()
+                .toUpperCase()
+                .slice(0, maxLen);
+        }
+
+        // Formata a chave PIX (se for CNPJ com 14 dígitos, formata com pontuação oficial)
+        function normalizePixKey(key) {
+            const trimmed = (key || '').trim();
+            const digitsOnly = trimmed.replace(/\D/g, '');
+            if (digitsOnly.length === 14 && !trimmed.includes('@')) {
+                return digitsOnly.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+            }
+            return trimmed;
+        }
+
+        // Formata TLV (Tag + Length + Value) do padrão EMV QR Code Pix
+        function tlv(id, value) {
+            const strVal = String(value);
+            const len = String(strVal.length).padStart(2, '0');
+            return `${id}${len}${strVal}`;
+        }
+
+        // Cálculo CRC16-CCITT (0xFFFF, polinômio 0x1021) exigido pelo Banco Central no Pix
+        function crc16(payload) {
+            let crc = 0xFFFF;
+            for (let i = 0; i < payload.length; i++) {
+                crc ^= payload.charCodeAt(i) << 8;
+                for (let j = 0; j < 8; j++) {
+                    if ((crc & 0x8000) !== 0) {
+                        crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
+                    } else {
+                        crc = (crc << 1) & 0xFFFF;
+                    }
+                }
+            }
+            return crc.toString(16).toUpperCase().padStart(4, '0');
+        }
+
+        // Gera o código Pix Copia e Cola (EMV BR Code)
+        function buildPixPayload(amountNumber, txIdSuffix) {
+            if (pixConfig.customPayload && pixConfig.customPayload.trim().length > 20) {
+                return pixConfig.customPayload.trim();
+            }
+
+            const key = normalizePixKey(pixConfig.pixKey);
+            const name = sanitizeText(pixConfig.merchantName, 25) || '64373580 LUCAS DHYEGO';
+            const city = sanitizeText(pixConfig.merchantCity, 15) || 'PAULISTA';
+            const amountStr = Number(amountNumber).toFixed(2);
+            const txId = sanitizeText(txIdSuffix || pixConfig.txId || 'KIWIFY', 25) || 'KIWIFY';
+
+            const payloadFormatIndicator = tlv('00', '01');
+            const merchantAccountInfo = tlv('26', tlv('00', 'br.gov.bcb.pix') + tlv('01', key));
+            const merchantCategoryCode = tlv('52', '0000');
+            const transactionCurrency = tlv('53', '986'); // BRL
+            const transactionAmount = tlv('54', amountStr);
+            const countryCode = tlv('58', 'BR');
+            const merchantName = tlv('59', name);
+            const merchantCity = tlv('60', city);
+            const additionalDataField = tlv('62', tlv('05', txId));
+
+            const partialPayload =
+                payloadFormatIndicator +
+                merchantAccountInfo +
+                merchantCategoryCode +
+                transactionCurrency +
+                transactionAmount +
+                countryCode +
+                merchantName +
+                merchantCity +
+                additionalDataField +
+                '6304';
+
+            return partialPayload + crc16(partialPayload);
+        }
+
+        // Seleciona entre Matrícula (R$ 150,00) ou Mensalidade (R$ 159,00)
+        function selectPaymentType(type) {
+            currentType = type;
+
+            const btnMat = document.getElementById('btn-matricula');
+            const btnMen = document.getElementById('btn-mensalidade');
+            const chkMat = document.getElementById('check-matricula');
+            const chkMen = document.getElementById('check-mensalidade');
+            const monthBox = document.getElementById('monthSelectorContainer');
+
+            if (type === 'matricula') {
+                btnMat.className = "relative text-left p-4 sm:p-5 rounded-2xl border-2 border-emerald-500 bg-emerald-50/60 transition cursor-pointer flex flex-col justify-between";
+                chkMat.className = "w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs";
+                chkMat.innerHTML = '<i class="fa-solid fa-check"></i>';
+
+                btnMen.className = "relative text-left p-4 sm:p-5 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 transition cursor-pointer flex flex-col justify-between";
+                chkMen.className = "w-5 h-5 rounded-full border-2 border-slate-300 text-transparent flex items-center justify-center text-xs";
+                chkMen.innerHTML = '<i class="fa-solid fa-check"></i>';
+
+                monthBox.classList.add('hidden');
+            } else {
+                btnMen.className = "relative text-left p-4 sm:p-5 rounded-2xl border-2 border-emerald-500 bg-emerald-50/60 transition cursor-pointer flex flex-col justify-between";
+                chkMen.className = "w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs";
+                chkMen.innerHTML = '<i class="fa-solid fa-check"></i>';
+
+                btnMat.className = "relative text-left p-4 sm:p-5 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 transition cursor-pointer flex flex-col justify-between";
+                chkMat.className = "w-5 h-5 rounded-full border-2 border-slate-300 text-transparent flex items-center justify-center text-xs";
+                chkMat.innerHTML = '<i class="fa-solid fa-check"></i>';
+
+                monthBox.classList.remove('hidden');
+            }
+
+            updatePixPayload();
+        }
+
+        // Atualiza valores exibidos, código Pix Copia e Cola e QR Code
+        function updatePixPayload() {
+            const isMatricula = currentType === 'matricula';
+            const amount = isMatricula ? 150.00 : 159.00;
+            const formattedAmount = isMatricula ? 'R$ 150,00' : 'R$ 159,00';
+            const monthVal = document.getElementById('referenceMonth').value;
+            const monthLabel = document.getElementById('referenceMonth').options[document.getElementById('referenceMonth').selectedIndex].text;
+
+            const conceptText = isMatricula
+                ? 'Matrícula Promocional (50% OFF)'
+                : `Mensalidade do Curso (${monthLabel})`;
+
+            const txId = isMatricula ? 'MATRICULA50' : `MENS${monthVal}`;
+
+            document.getElementById('displayAmount').textContent = formattedAmount;
+            document.getElementById('displayConcept').textContent = conceptText;
+            document.getElementById('pixDirectKeyDisplay').value = normalizePixKey(pixConfig.pixKey);
+            document.getElementById('displayMerchantName').textContent = pixConfig.merchantName || '64.373.580 LUCAS DHYEGO ROCHA ANACLETO';
+            document.getElementById('displayBankName').textContent = pixConfig.bankName || 'Nu Pagamentos S.A. (Nubank PJ)';
+
+            const emvCode = buildPixPayload(amount, txId);
+            document.getElementById('pixCopyPasteCode').value = emvCode;
+
+            renderQrCode(emvCode);
+        }
+
+        // Renderiza o QR Code no container #qrcode
+        function renderQrCode(text) {
+            const container = document.getElementById('qrcode');
+            container.innerHTML = '';
+
+            if (typeof QRCode !== 'undefined') {
+                qrCodeInstance = new QRCode(container, {
+                    text: text,
+                    width: 164,
+                    height: 164,
+                    colorDark: "#0F172A",
+                    colorLight: "#FFFFFF",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            } else {
+                container.innerHTML = '<span class="text-xs text-red-500">Erro ao carregar gerador de QR Code.</span>';
+            }
+        }
+
+        // Copiar texto com feedback visual no botão
+        async function copyText(inputId, buttonId, originalLabel) {
+            const inputEl = document.getElementById(inputId);
+            const btnEl = document.getElementById(buttonId);
+            const textToCopy = inputEl.value;
+
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(textToCopy);
+                } else {
+                    inputEl.select();
+                    inputEl.setSelectionRange(0, 99999);
+                    document.execCommand('copy');
+                }
+
+                const prevHtml = btnEl.innerHTML;
+                btnEl.innerHTML = '<i class="fa-solid fa-check"></i><span>Copiado!</span>';
+                btnEl.classList.remove('bg-emerald-600', 'hover:bg-emerald-700', 'bg-slate-800', 'hover:bg-slate-900');
+                btnEl.classList.add('bg-emerald-700');
+
+                setTimeout(() => {
+                    btnEl.innerHTML = prevHtml || `<i class="fa-regular fa-copy"></i><span>${originalLabel}</span>`;
+                    btnEl.classList.remove('bg-emerald-700');
+                    if (buttonId === 'btnCopyPayload') {
+                        btnEl.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+                    } else {
+                        btnEl.classList.add('bg-slate-800', 'hover:bg-slate-900');
+                    }
+                }, 2200);
+            } catch (err) {
+                alert('Não foi possível copiar automaticamente. Selecione o texto e copie manualmente.');
+            }
+        }
+
+        // Confirmação de pagamento realizado pelo aluno
+        function confirmPaymentDone() {
+            const nameInput = document.getElementById('studentName');
+            const emailInput = document.getElementById('studentEmail');
+            const errorBox = document.getElementById('validationError');
+
+            const name = nameInput.value.trim();
+            const email = emailInput.value.trim();
+
+            if (!name || !email || !email.includes('@')) {
+                errorBox.classList.remove('hidden');
+                if (!name) {
+                    nameInput.focus();
+                } else {
+                    emailInput.focus();
+                }
+                return;
+            }
+
+            errorBox.classList.add('hidden');
+
+            const isMatricula = currentType === 'matricula';
+            const monthLabel = document.getElementById('referenceMonth').options[document.getElementById('referenceMonth').selectedIndex].text;
+            const referenceText = isMatricula
+                ? 'Matrícula Promocional (50% OFF até Janeiro)'
+                : `Mensalidade do Curso — ${monthLabel}`;
+            const amountText = isMatricula ? 'R$ 150,00' : 'R$ 159,00';
+
+            document.getElementById('confName').textContent = name;
+            document.getElementById('confEmail').textContent = email;
+            document.getElementById('confType').textContent = referenceText;
+            document.getElementById('confAmount').textContent = amountText;
+
+            document.getElementById('paymentCard').classList.add('hidden');
+            document.getElementById('confirmationScreen').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Volta para a tela de pagamento
+        function resetToPayment() {
+            document.getElementById('confirmationScreen').classList.add('hidden');
+            document.getElementById('paymentCard').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Modal de configuração da chave PIX
+        function openConfigModal() {
+            document.getElementById('cfgPixKey').value = pixConfig.pixKey || '';
+            document.getElementById('cfgMerchantName').value = pixConfig.merchantName || '';
+            document.getElementById('cfgMerchantCity').value = pixConfig.merchantCity || '';
+            document.getElementById('cfgBankName').value = pixConfig.bankName || '';
+            document.getElementById('cfgCustomPayload').value = pixConfig.customPayload || '';
+            document.getElementById('cfgToast').classList.add('hidden');
+
+            const modal = document.getElementById('configModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfigModal() {
+            const modal = document.getElementById('configModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function savePixConfig() {
+            const newKey = document.getElementById('cfgPixKey').value.trim();
+            const newName = document.getElementById('cfgMerchantName').value.trim();
+            const newCity = document.getElementById('cfgMerchantCity').value.trim();
+            const newBank = document.getElementById('cfgBankName').value.trim();
+            const newCustom = document.getElementById('cfgCustomPayload').value.trim();
+
+            if (!newKey && !newCustom) {
+                alert('Informe sua Chave PIX (CNPJ ou Chave Aleatória) ou um código Copia e Cola.');
+                return;
+            }
+
+            pixConfig = {
+                ...pixConfig,
+                pixKey: newKey || DEFAULT_PIX_CONFIG.pixKey,
+                merchantName: newName || DEFAULT_PIX_CONFIG.merchantName,
+                merchantCity: newCity || DEFAULT_PIX_CONFIG.merchantCity,
+                bankName: newBank || DEFAULT_PIX_CONFIG.bankName,
+                customPayload: newCustom
+            };
+
+            try {
+                localStorage.setItem('kiwify_student_pix_config_v1', JSON.stringify(pixConfig));
+            } catch (e) {
+                console.warn('Erro ao salvar no localStorage:', e);
+            }
+
+            updatePixPayload();
+
+            const toast = document.getElementById('cfgToast');
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                closeConfigModal();
+            }, 900);
+        }
+
+        // Inicialização ao carregar a página
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSavedConfig();
+            updatePixPayload();
+        });
+    </script>
+</body>
+</html>
